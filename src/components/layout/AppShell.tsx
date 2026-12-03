@@ -2,6 +2,7 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { HabitPanel } from '@/features/habits/HabitPanel'
 import { TimerPanel } from '@/features/timer/TimerPanel'
+import { WeekGrid } from '@/features/history/WeekGrid'
 import { load, save } from '@/lib/storage'
 import type { StoredData } from '@/types'
 import { Toaster } from '@/components/ui/sonner'
@@ -58,14 +59,6 @@ function TodayView({
   )
 }
 
-function HistoryView() {
-  return (
-    <section className="rounded-lg border border-border bg-background p-4 text-sm text-muted-foreground">
-      <p>History will go here.</p>
-    </section>
-  )
-}
-
 export function AppShell() {
   const [view, setView] = useState<ShellView>('today')
   const [data, setData] = useState(load)
@@ -85,7 +78,7 @@ export function AppShell() {
           <TodayView data={data} onDataChange={setData} />
         </TabsContent>
         <TabsContent value="history" className="pt-6">
-          <HistoryView />
+          <WeekGrid data={data} />
         </TabsContent>
       </Tabs>
       <Toaster />

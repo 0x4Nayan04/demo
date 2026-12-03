@@ -45,6 +45,7 @@ describe('App', () => {
       act(() => vi.advanceTimersByTime(60_000))
       expect(load().sessions).toHaveLength(1)
       expect(load().sessions[0]).toMatchObject({ kind: 'focus', completed: true })
+      expect(screen.getByRole('row', { name: /Focus minutes/ })).toHaveTextContent('1')
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'Today' }), { button: 0 })
       expect(screen.getByText('Short break')).toBeInTheDocument()
       app.unmount()
