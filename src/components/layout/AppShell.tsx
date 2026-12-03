@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
-import { HabitsSlot, TimerSlot } from '@/components/layout/slots'
+import { TimerSlot } from '@/components/layout/slots'
+import { HabitPanel } from '@/features/habits/HabitPanel'
+import { load, save } from '@/lib/storage'
+import type { StoredData } from '@/types'
 import { Toaster } from '@/components/ui/sonner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -36,11 +39,17 @@ function AppHeader({ view }: { view: ShellView }) {
   )
 }
 
-function TodayView() {
+function TodayView({
+  data,
+  onDataChange,
+}: {
+  data: StoredData
+  onDataChange: Dispatch<SetStateAction<StoredData>>
+}) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="order-2 min-w-0 lg:order-1">
-        <HabitsSlot />
+        <HabitPanel data={data} onDataChange={onDataChange} />
       </div>
       <div className="order-1 min-w-0 lg:order-2">
         <TimerSlot />
@@ -59,6 +68,10 @@ function HistoryView() {
 
 export function AppShell() {
   const [view, setView] = useState<ShellView>('today')
+  const [data, setData] = useState(load)
+  useEffect(() => {
+    save(data)
+  }, [data])
 
   return (
     <>
@@ -69,7 +82,7 @@ export function AppShell() {
       >
         <AppHeader view={view} />
         <TabsContent value="today" className="pt-6">
-          <TodayView />
+          <TodayView data={data} onDataChange={setData} />
         </TabsContent>
         <TabsContent value="history" className="pt-6">
           <HistoryView />
