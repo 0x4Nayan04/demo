@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { defaultData, load, save } from '@/lib/storage'
 import App from './App'
 
 describe('App', () => {
@@ -29,5 +30,26 @@ describe('App', () => {
       'aria-pressed',
       'true',
     )
+  })
+
+  it('records a focus session while the History tab is open', () => {
+    vi.useFakeTimers()
+    try {
+      const data = defaultData()
+      data.settings.focusMinutes = 1
+      save(data)
+      const app = render(<App />)
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'History' }), { button: 0 })
+      expect(screen.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true')
+      act(() => vi.advanceTimersByTime(60_000))
+      expect(load().sessions).toHaveLength(1)
+      expect(load().sessions[0]).toMatchObject({ kind: 'focus', completed: true })
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Today' }), { button: 0 })
+      expect(screen.getByText('Short break')).toBeInTheDocument()
+      app.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

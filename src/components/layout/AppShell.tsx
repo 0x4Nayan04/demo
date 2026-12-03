@@ -1,7 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
-import { TimerSlot } from '@/components/layout/slots'
 import { HabitPanel } from '@/features/habits/HabitPanel'
+import { TimerPanel } from '@/features/timer/TimerPanel'
 import { load, save } from '@/lib/storage'
 import type { StoredData } from '@/types'
 import { Toaster } from '@/components/ui/sonner'
@@ -52,7 +52,7 @@ function TodayView({
         <HabitPanel data={data} onDataChange={onDataChange} />
       </div>
       <div className="order-1 min-w-0 lg:order-2">
-        <TimerSlot />
+        <TimerPanel data={data} onDataChange={onDataChange} />
       </div>
     </div>
   )
@@ -81,7 +81,7 @@ export function AppShell() {
         className="mx-auto min-h-svh w-full max-w-[1080px] bg-background px-4 py-6 sm:px-6"
       >
         <AppHeader view={view} />
-        <TabsContent value="today" className="pt-6">
+        <TabsContent value="today" forceMount className="pt-6 data-[state=inactive]:hidden">
           <TodayView data={data} onDataChange={setData} />
         </TabsContent>
         <TabsContent value="history" className="pt-6">
