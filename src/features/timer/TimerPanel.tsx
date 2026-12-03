@@ -145,7 +145,7 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
         {announcement}
       </p>
       {announcement.includes('complete.') && (
-        <p className="mt-3 text-sm text-success">{announcement}</p>
+        <p className="mt-3 text-sm text-foreground">{announcement}</p>
       )}
       <div className="py-8 text-center">
         <div className="font-mono text-[64px] leading-none font-medium tracking-[-0.05em] tabular-nums sm:text-[80px] lg:text-[96px]">
