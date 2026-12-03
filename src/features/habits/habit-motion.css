@@ -1,0 +1,14 @@
+@media (prefers-reduced-motion: no-preference) {
+  .habit-sweep {
+    animation: habit-sweep 200ms ease-out both;
+  }
+}
+
+@keyframes habit-sweep {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}

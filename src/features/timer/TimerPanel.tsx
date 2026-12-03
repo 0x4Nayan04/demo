@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { createId } from '@/lib/storage'
+import { localDateISO } from '@/lib/date'
 import { endsAtFrom, nextBreakKind, remainingMs } from '@/lib/timer'
 import type { SessionKind, StoredData } from '@/types'
 
@@ -36,6 +37,8 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
   const [remaining, setRemaining] = useState(() => durationFor('focus', data.settings))
   const [status, setStatus] = useState<'idle' | 'running' | 'paused'>('idle')
   const [announcement, setAnnouncement] = useState('Focus ready')
+  const [habitId, setHabitId] = useState('')
+  const sessionHabitId = useRef('')
   const endsAt = useRef(0)
   const startedAt = useRef('')
   const originalTitle = useRef(document.title)
@@ -45,19 +48,39 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
   function advance(completed: boolean) {
     const endedAt = new Date().toISOString()
     const recordedKind = completed ? kind : 'focus'
+    const linkedHabit = completed && kind === 'focus' ? sessionHabitId.current : ''
     const session = {
       id: createId(),
       kind: recordedKind,
       startedAt: startedAt.current || endedAt,
       endedAt,
       completed,
+      ...(linkedHabit ? { habitId: linkedHabit } : {}),
     }
-    onDataChange((current) => ({ ...current, sessions: [...current.sessions, session] }))
+    const today = localDateISO(new Date())
+    onDataChange((current) => {
+      const done = current.checkIns.some(
+        (entry) => entry.habitId === linkedHabit && entry.date === today,
+      )
+      return {
+        ...current,
+        sessions: [...current.sessions, session],
+        checkIns: !linkedHabit
+          ? current.checkIns
+          : done
+            ? current.checkIns.filter(
+                (entry) => !(entry.habitId === linkedHabit && entry.date === today),
+              )
+            : [...current.checkIns, { habitId: linkedHabit, date: today }],
+      }
+    })
     const next = kind === 'focus' ? nextBreakKind(focusCount + 1) : 'focus'
     setKind(next)
     setRemaining(durationFor(next, data.settings))
     setStatus('idle')
-    setAnnouncement(`${labels[next]} ready`)
+    setAnnouncement(
+      completed ? `${labels[kind]} complete. ${labels[next]} ready` : `${labels[next]} ready`,
+    )
     startedAt.current = ''
     document.title = originalTitle.current
   }
@@ -82,7 +105,10 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
   }, [kind, remaining, status])
 
   function start() {
-    if (!startedAt.current) startedAt.current = new Date().toISOString()
+    if (!startedAt.current) {
+      startedAt.current = new Date().toISOString()
+      sessionHabitId.current = habitId
+    }
     endsAt.current = endsAtFrom(Date.now(), duration)
     setRemaining(duration)
     setStatus('running')
@@ -118,6 +144,9 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
+      {announcement.includes('complete.') && (
+        <p className="mt-3 text-sm text-success">{announcement}</p>
+      )}
       <div className="py-8 text-center">
         <div className="font-mono text-[64px] leading-none font-medium tracking-[-0.05em] tabular-nums sm:text-[80px] lg:text-[96px]">
           {formatTime(remaining)}
@@ -153,6 +182,26 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
         <Button variant="ghost" size="icon" onClick={reset}>
           <RotateCcw aria-hidden="true" />
         </Button>
+      </div>
+      <div className="mt-6 border-t border-border pt-4">
+        <label htmlFor="timer-habit" className="mb-2 block text-sm text-muted-foreground">
+          Tick when done
+        </label>
+        <select
+          id="timer-habit"
+          value={habitId}
+          onChange={(event) => setHabitId(event.target.value)}
+          className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">None</option>
+          {data.habits
+            .filter((habit) => !habit.archivedAt)
+            .map((habit) => (
+              <option key={habit.id} value={habit.id}>
+                {habit.name}
+              </option>
+            ))}
+        </select>
       </div>
     </section>
   )

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { defaultData, load, save } from '@/lib/storage'
@@ -25,7 +25,9 @@ describe('App', () => {
     first.unmount()
 
     render(<App />)
-    expect(screen.getByText('Read 20 pages')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: 'Habits' })).getByText('Read 20 pages'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Untick Read 20 pages' })).toHaveAttribute(
       'aria-pressed',
       'true',

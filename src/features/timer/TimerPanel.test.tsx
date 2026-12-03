@@ -9,12 +9,23 @@ function Harness() {
     const initial = defaultData()
     initial.settings.focusMinutes = 1
     initial.settings.shortBreakMinutes = 0.5
+    initial.habits = [
+      { id: 'read', name: 'Read', color: 'coral', createdAt: '2026-12-01T00:00:00.000Z' },
+      {
+        id: 'old',
+        name: 'Old',
+        color: 'mint',
+        createdAt: '2026-12-01T00:00:00.000Z',
+        archivedAt: '2026-12-02T00:00:00.000Z',
+      },
+    ]
     return initial
   })
   return (
     <>
       <TimerPanel data={data} onDataChange={setData} />
       <output data-testid="sessions">{JSON.stringify(data.sessions)}</output>
+      <output data-testid="check-ins">{JSON.stringify(data.checkIns)}</output>
     </>
   )
 }
@@ -53,7 +64,9 @@ describe('TimerPanel', () => {
     advance(60_000)
     expect(screen.getByText('Short break')).toBeInTheDocument()
     expect(screen.getByText('00:30')).toBeInTheDocument()
-    expect(screen.getByText('Short break ready')).toHaveAttribute('aria-live', 'polite')
+    expect(
+      screen.getByText('Focus complete. Short break ready', { selector: '[aria-live]' }),
+    ).toBeInTheDocument()
     const sessions = JSON.parse(screen.getByTestId('sessions').textContent ?? '[]')
     expect(sessions).toEqual([
       expect.objectContaining({
@@ -63,6 +76,7 @@ describe('TimerPanel', () => {
         endedAt: '2026-12-04T10:01:00.000Z',
       }),
     ])
+    expect(sessions[0]).not.toHaveProperty('habitId')
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     advance(30_000)
     expect(screen.getByText('Focus')).toBeInTheDocument()
@@ -70,5 +84,39 @@ describe('TimerPanel', () => {
     const updated = JSON.parse(screen.getByTestId('sessions').textContent ?? '[]')
     expect(updated).toHaveLength(2)
     expect(updated[1]).toMatchObject({ kind: 'shortBreak', completed: true })
+    expect(screen.getByTestId('check-ins')).toHaveTextContent('[]')
+  })
+
+  it('links a completed focus to the selected active habit', () => {
+    render(<Harness />)
+    expect(screen.queryByRole('option', { name: 'Old' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Tick when done'), { target: { value: 'read' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    advance(60_000)
+    expect(JSON.parse(screen.getByTestId('sessions').textContent ?? '[]')[0]).toMatchObject({
+      kind: 'focus',
+      completed: true,
+      habitId: 'read',
+    })
+    expect(JSON.parse(screen.getByTestId('check-ins').textContent ?? '[]')).toEqual([
+      { habitId: 'read', date: '2026-12-04' },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    advance(30_000)
+    expect(JSON.parse(screen.getByTestId('check-ins').textContent ?? '[]')).toHaveLength(1)
+    expect(JSON.parse(screen.getByTestId('sessions').textContent ?? '[]')[1]).not.toHaveProperty(
+      'habitId',
+    )
+  })
+
+  it('does not tick a selected habit when skipping', () => {
+    render(<Harness />)
+    fireEvent.change(screen.getByLabelText('Tick when done'), { target: { value: 'read' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(screen.getByTestId('check-ins')).toHaveTextContent('[]')
+    expect(JSON.parse(screen.getByTestId('sessions').textContent ?? '[]')[0]).not.toHaveProperty(
+      'habitId',
+    )
   })
 })
