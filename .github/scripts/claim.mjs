@@ -51,32 +51,68 @@ export async function run(api, eventName, event, repository, now = Date.now()) {
   const comment = (number, body) => api.request(`/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body }) })
   const timeline = (number) => api.all(`/issues/${number}/timeline`)
   const issues = () => api.all('/issues?state=open')
-  if (eventName === 'issue_comment') {
-    if (event.action !== 'created' || event.issue.pull_request || event.comment.user.type === 'Bot') return
-    const command = parseCommand(event.comment.body)
-    if (!command) return
-    const number = event.issue.number
-    const login = event.comment.user.login
+  if (!['issue_comment', 'schedule', 'workflow_dispatch'].includes(eventName)) return
+  // Repository-wide comments include comments on pull requests. Metadata is
+  // fetched separately so those and closed issues can never be acted upon.
+  const [comments, metadata] = await Promise.all([
+    api.all('/issues/comments?sort=created&direction=asc'),
+    api.all('/issues?state=all'),
+  ])
+  const issueByUrl = new Map(metadata.map((item) => [item.url, item]))
+  const processed = new Set()
+  for (const entry of comments) {
+    // Only GitHub's Actions bot may acknowledge a command. A human can copy
+    // the marker but cannot impersonate this immutable GitHub account ID.
+    if (entry.user?.id !== 41898282 || entry.user?.login !== 'github-actions[bot]' || entry.user?.type !== 'Bot') continue
+    const marker = /<!-- focus-streak-command:(\d+) -->/.exec(entry.body ?? '')
+    if (marker) processed.add(marker[1])
+  }
+  const commands = comments.filter((entry) => entry.user?.type === 'User' && parseCommand(entry.body) && !processed.has(String(entry.id)))
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id)
+  const assignedDuringSweep = new Map()
+  for (const entry of commands) {
+    const meta = issueByUrl.get(entry.issue_url)
+    if (!meta || meta.pull_request || meta.state !== 'open') continue
+    const number = meta.number
+    const login = entry.user.login
+    const command = parseCommand(entry.body)
     const issue = await api.request(`/issues/${number}`)
-    if (issue.state !== 'open' || issue.pull_request) return
+    if (issue.state !== 'open' || issue.pull_request) continue
+    let message
     if (command === 'claim') {
       const decision = claimDecision(issue, await issues(), login)
       if (decision !== 'assign') {
         const messages = { assigned: 'This issue is already assigned.', 'already-assigned': 'You already have an open issue assigned. Please finish or unclaim it first.', closed: 'This issue is closed.' }
-        await comment(number, messages[decision])
-        return
+        message = messages[decision]
+      } else {
+        const updated = await api.request(`/issues/${number}/assignees`, { method: 'POST', body: JSON.stringify({ assignees: [login] }) })
+        if (updated.assignees?.some((a) => same(a.login, login))) {
+          const events = await timeline(number)
+          const latest = events.filter((item) => ['assigned', 'unassigned'].includes(item.event) && same(item.assignee?.login, login)).at(-1)
+          if (latest?.event === 'assigned' && latest.id != null) assignedDuringSweep.set(`${number}:${login.toLowerCase()}`, latest.id)
+        }
+        message = updated.assignees?.some((a) => same(a.login, login)) ? `@${login} claimed this issue.` : `@${login}, GitHub could not assign you. Please ask a maintainer for access.`
       }
-      const updated = await api.request(`/issues/${number}/assignees`, { method: 'POST', body: JSON.stringify({ assignees: [login] }) })
-      await comment(number, updated.assignees?.some((a) => same(a.login, login)) ? `@${login} claimed this issue.` : `@${login}, GitHub could not assign you. Please ask a maintainer for access.`)
     } else if (issue.assignees?.some((a) => same(a.login, login))) {
-      await api.request(`/issues/${number}/assignees`, { method: 'DELETE', body: JSON.stringify({ assignees: [login] }) })
-      await comment(number, `@${login} released this issue.`)
+      const events = await timeline(number)
+      const assigned = assignmentDate(events, login)
+      // Timestamps have one-second precision; equal times are ambiguous, so
+      // do not risk removing an assignment that may have happened later.
+      const latest = events.filter((item) => ['assigned', 'unassigned'].includes(item.event) && same(item.assignee?.login, login)).at(-1)
+      const sameSweepAssignment = latest?.id != null && assignedDuringSweep.get(`${number}:${login.toLowerCase()}`) === latest.id
+      if (assigned === null || !Number.isFinite(Date.parse(entry.created_at)) || (assigned >= Date.parse(entry.created_at) && !sameSweepAssignment)) {
+        message = `@${login}, this unclaim predates or coincides with the current assignment, so it was skipped.`
+      } else {
+        await api.request(`/issues/${number}/assignees`, { method: 'DELETE', body: JSON.stringify({ assignees: [login] }) })
+        assignedDuringSweep.delete(`${number}:${login.toLowerCase()}`)
+        message = `@${login} released this issue.`
+      }
     } else {
-      await comment(number, 'You can only unclaim an issue assigned to you.')
+      message = 'You can only unclaim an issue assigned to you.'
     }
-    return
+    await comment(number, `${message}\n\n<!-- focus-streak-command:${entry.id} -->`)
   }
-  if (eventName !== 'schedule' && eventName !== 'workflow_dispatch') return
+  if (eventName === 'issue_comment') return
   const openIssues = (await issues()).filter((issue) => !issue.pull_request && issue.assignees?.length)
   const openPrs = await api.all('/pulls?state=open')
   for (const issue of openIssues) {
