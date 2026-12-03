@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import type { StoredData } from '@/types'
+import { load, save } from './storage'
+
+describe('storage', () => {
+  it('round-trips a full StoredData including settings', () => {
+    const data: StoredData = {
+      version: 1,
+      habits: [
+        {
+          id: 'habit-1',
+          name: 'Read',
+          color: 'coral',
+          createdAt: '2026-12-01T08:00:00.000Z',
+        },
+      ],
+      checkIns: [{ habitId: 'habit-1', date: '2026-12-03' }],
+      sessions: [
+        {
+          id: 'session-1',
+          kind: 'focus',
+          startedAt: '2026-12-03T10:00:00.000Z',
+          endedAt: '2026-12-03T10:25:00.000Z',
+          completed: true,
+          habitId: 'habit-1',
+        },
+      ],
+      settings: {
+        focusMinutes: 30,
+        shortBreakMinutes: 7,
+        longBreakMinutes: 20,
+        longBreakEvery: 4,
+        theme: 'dark',
+        sound: false,
+      },
+    }
+
+    save(data)
+    expect(load()).toEqual(data)
+  })
+})
