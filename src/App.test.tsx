@@ -7,4 +7,10 @@ describe('App', () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Focus Streak' })).toBeInTheDocument()
   })
+
+  it('shows Today and History tabs', () => {
+    render(<App />)
+    expect(screen.getByRole('tab', { name: 'Today' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'History' })).toBeInTheDocument()
+  })
 })
