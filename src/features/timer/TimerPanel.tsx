@@ -157,7 +157,7 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
           max={100}
           value={Math.round(progress)}
         />
-        <div
+        <fieldset
           className="mt-5 flex justify-center gap-2"
           aria-label={`${cyclePosition} of ${cycleLength} focus blocks in this cycle`}
         >
@@ -168,7 +168,7 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
               className={`size-2 rounded-full ${index < cyclePosition ? 'bg-sky' : 'bg-border'}`}
             />
           ))}
-        </div>
+        </fieldset>
       </div>
       <div className="flex items-center justify-center gap-2">
         {status === 'running' ? (

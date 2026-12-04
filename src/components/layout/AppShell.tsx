@@ -67,7 +67,7 @@ export function AppShell() {
   }, [data])
 
   return (
-    <>
+    <main>
       <Tabs
         value={view}
         onValueChange={(value) => setView(toShellView(value))}
@@ -82,6 +82,6 @@ export function AppShell() {
         </TabsContent>
       </Tabs>
       <Toaster />
-    </>
+    </main>
   )
 }

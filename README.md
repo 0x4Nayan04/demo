@@ -9,6 +9,12 @@ Focus Streak is a beginner-friendly open-source practice project for tracking da
 
 Your data is stored in your browser's localStorage. There are no accounts or backend. Clearing the site's browser storage deletes your saved data. See [storage details](docs/storage.md).
 
+## Screenshots
+
+![Focus Streak in light theme](docs/screenshots/light.png)
+
+![Focus Streak in dark theme](docs/screenshots/dark.png)
+
 ## Run locally
 
 You'll need Node.js 22 and npm. In the project folder, run:

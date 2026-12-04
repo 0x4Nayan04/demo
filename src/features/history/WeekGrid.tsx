@@ -47,7 +47,13 @@ export function WeekGrid({ data }: WeekGridProps) {
       aria-label="History"
       className="min-w-0 overflow-hidden rounded-lg border border-border"
     >
-      <div className="overflow-x-auto">
+      {/* oxlint-disable jsx-a11y/no-noninteractive-tabindex -- Keyboard users must be able to scroll the named table region. */}
+      <section
+        tabIndex={0}
+        aria-label="Scrollable daily history"
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-foreground focus-visible:-outline-offset-2"
+      >
+        {/* oxlint-enable jsx-a11y/no-noninteractive-tabindex */}
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <caption className="sr-only">Habit check-ins and completed focus minutes by day</caption>
           <thead className="bg-surface text-xs text-muted-foreground">
@@ -92,7 +98,7 @@ export function WeekGrid({ data }: WeekGridProps) {
             </tr>
           </tbody>
         </table>
-      </div>
+      </section>
     </section>
   )
 }
