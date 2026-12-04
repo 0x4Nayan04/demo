@@ -46,6 +46,6 @@ describe('HabitPanel', () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.click(screen.getByRole('button', { name: 'Add habit' }))
-    expect(screen.getByRole('alert')).toHaveTextContent("Name can't be empty.")
+    expect(screen.getByRole('alert')).toHaveTextContent('Use a name between 1 and 40 characters.')
   })
 })

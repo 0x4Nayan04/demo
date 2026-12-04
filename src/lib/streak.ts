@@ -1,6 +1,6 @@
 export function currentStreak(dates: string[], today: string): number {
   if (dates.length === 0) {
-    return 1
+    return 0
   }
 
   const present = new Set(dates)

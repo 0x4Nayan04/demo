@@ -9,8 +9,8 @@ type WeekGridProps = {
 export function WeekGrid({ data }: WeekGridProps) {
   const [today] = useState(() => localDateISO(new Date()))
   const [year, month, day] = today.split('-').map(Number)
-  const dates = Array.from({ length: 8 }, (_, index) =>
-    new Date(Date.UTC(year!, month! - 1, day! - 7 + index)).toISOString().slice(0, 10),
+  const dates = Array.from({ length: 7 }, (_, index) =>
+    new Date(Date.UTC(year!, month! - 1, day! - 6 + index)).toISOString().slice(0, 10),
   )
   const habits = data.habits.map(({ id, name }) => ({ id, name }))
   const habitIds = new Set(habits.map((habit) => habit.id))
@@ -28,7 +28,7 @@ export function WeekGrid({ data }: WeekGridProps) {
     const duration = end.getTime() - new Date(session.startedAt).getTime()
     if (!Number.isFinite(duration) || duration < 0) continue
     const date = localDateISO(end)
-    minutes.set(date, (minutes.get(date) ?? 0) + duration / 60_000)
+    minutes.set(date, (minutes.get(date) ?? 0) + (session.durationMinutes ?? duration / 60_000))
   }
   const hasHistory = data.checkIns.length > 0 || minutes.size > 0
 

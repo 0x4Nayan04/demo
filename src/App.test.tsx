@@ -12,8 +12,8 @@ describe('App', () => {
 
   it('shows Today and History tabs', () => {
     render(<App />)
-    expect(screen.getByRole('tab', { name: 'Today' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'History' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Today' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument()
   })
 
   it('keeps a habit and its check-in after reloading the app', async () => {
@@ -42,17 +42,40 @@ describe('App', () => {
       save(data)
       const app = render(<App />)
       fireEvent.click(screen.getByRole('button', { name: 'Start' }))
-      fireEvent.mouseDown(screen.getByRole('tab', { name: 'History' }), { button: 0 })
-      expect(screen.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'History' }))
+      expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
       act(() => vi.advanceTimersByTime(60_000))
       expect(load().sessions).toHaveLength(1)
       expect(load().sessions[0]).toMatchObject({ kind: 'focus', completed: true })
       expect(screen.getByRole('row', { name: /Focus minutes/ })).toHaveTextContent('1')
-      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Today' }), { button: 0 })
+      fireEvent.click(screen.getByRole('button', { name: 'Today' }))
       expect(screen.getByText('Short break')).toBeInTheDocument()
       app.unmount()
     } finally {
       vi.useRealTimers()
     }
   })
+})
+
+it('persists task changes and settings', async () => {
+  const user = userEvent.setup()
+  const app = render(<App />)
+  await user.type(screen.getByLabelText('Task title'), 'Practice loops')
+  await user.click(screen.getByRole('button', { name: 'Add task' }))
+  expect(screen.getByRole('button', { name: /^Practice loopsActive$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await user.click(screen.getByRole('button', { name: 'Settings' }))
+  await user.click(screen.getByRole('button', { name: '50 / 10' }))
+  await user.click(screen.getByRole('button', { name: 'Save settings' }))
+  app.unmount()
+  render(<App />)
+  expect(screen.getByText('50:00')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Practice loopsActive$/ })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Complete Practice loops' }))
+  expect(load().tasks?.[0]?.completed).toBe(true)
 })

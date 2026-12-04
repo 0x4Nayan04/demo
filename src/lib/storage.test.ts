@@ -36,6 +36,22 @@ describe('storage', () => {
     }
 
     save(data)
-    expect(load()).toEqual(data)
+    expect(load()).toMatchObject(data)
+    expect(load().settings.dailyGoal).toBe(120)
+    expect(load().tasks).toEqual([])
   })
+})
+
+it('migrates older data without settings without dropping records', () => {
+  localStorage.setItem(
+    'focus-streak:v1',
+    JSON.stringify({
+      version: 1,
+      habits: [{ id: 'h', name: 'Read', color: 'coral', createdAt: '2026-01-01' }],
+      checkIns: [],
+      sessions: [],
+    }),
+  )
+  expect(load().habits[0]?.name).toBe('Read')
+  expect(load().settings.focusMinutes).toBe(25)
 })

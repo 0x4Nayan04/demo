@@ -120,3 +120,23 @@ describe('TimerPanel', () => {
     )
   })
 })
+
+it('resumes from the paused time and exposes a named reset control', () => {
+  vi.useFakeTimers()
+  try {
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    advance(10_000)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    advance(20_000)
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+    advance(50_000)
+    expect(JSON.parse(screen.getByTestId('sessions').textContent ?? '[]')).toHaveLength(1)
+    expect(JSON.parse(screen.getByTestId('sessions').textContent ?? '[]')[0].durationMinutes).toBe(
+      1,
+    )
+    expect(screen.getByRole('button', { name: 'Reset timer' })).toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
+})

@@ -6,6 +6,14 @@ Focus Streak is a beginner-friendly open-source practice project for tracking da
 - Use the Pomodoro timer for focus sessions and breaks. Choose a habit to link a completed focus session to its daily check-in.
 - View habit check-ins and completed focus minutes in History.
 - Choose a light, dark or system theme.
+- Plan a task queue and choose the task for your current session.
+- Track a daily focus goal, completed sessions and recent session history.
+- Use 25/5 or 50/10 presets, custom session lengths, optional automatic transitions and completion sound.
+- Rename habits, choose a color for new habits, and export or restore a JSON backup in Settings.
+
+Space starts or pauses the timer when you are not typing or using a button.
+Focus view offers a quieter in-app timer presentation. Saved tasks, habits and
+settings survive reload; an active countdown currently does not.
 
 Your data is stored in your browser's localStorage. There are no accounts or backend. Clearing the site's browser storage deletes your saved data. See [storage details](docs/storage.md).
 

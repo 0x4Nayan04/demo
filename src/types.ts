@@ -1,5 +1,4 @@
 export type HabitColor = 'coral' | 'mint' | 'violet' | 'amber' | 'sky' | 'pink'
-
 export type Habit = {
   id: string
   name: string
@@ -7,14 +6,8 @@ export type Habit = {
   createdAt: string
   archivedAt?: string
 }
-
-export type CheckIn = {
-  habitId: string
-  date: string
-}
-
+export type CheckIn = { habitId: string; date: string }
 export type SessionKind = 'focus' | 'shortBreak' | 'longBreak'
-
 export type FocusSession = {
   id: string
   kind: SessionKind
@@ -22,8 +15,10 @@ export type FocusSession = {
   endedAt: string
   completed: boolean
   habitId?: string
+  taskTitle?: string
+  durationMinutes?: number
 }
-
+export type Task = { id: string; title: string; completed: boolean }
 export type Settings = {
   focusMinutes: number
   shortBreakMinutes: number
@@ -31,12 +26,16 @@ export type Settings = {
   longBreakEvery: number
   theme: 'light' | 'dark' | 'system'
   sound: boolean
+  dailyGoal?: number
+  autoStartBreaks?: boolean
+  autoStartFocus?: boolean
 }
-
 export type StoredData = {
   version: 1
   habits: Habit[]
   checkIns: CheckIn[]
   sessions: FocusSession[]
   settings: Settings
+  tasks?: Task[]
+  activeTaskId?: string
 }

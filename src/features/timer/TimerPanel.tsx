@@ -3,88 +3,118 @@ import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { createId } from '@/lib/storage'
 import { localDateISO } from '@/lib/date'
-import { endsAtFrom, nextBreakKind, remainingMs } from '@/lib/timer'
+import { nextBreakKind, remainingMs } from '@/lib/timer'
 import type { SessionKind, StoredData } from '@/types'
 
-type TimerPanelProps = {
-  data: StoredData
-  onDataChange: Dispatch<SetStateAction<StoredData>>
-}
-
+type Props = { data: StoredData; onDataChange: Dispatch<SetStateAction<StoredData>> }
 const labels: Record<SessionKind, string> = {
   focus: 'Focus',
   shortBreak: 'Short break',
   longBreak: 'Long break',
 }
-
-function durationFor(kind: SessionKind, settings: StoredData['settings']) {
-  const minutes =
-    kind === 'focus'
-      ? settings.focusMinutes
-      : kind === 'shortBreak'
-        ? settings.shortBreakMinutes
-        : settings.longBreakMinutes
-  return minutes * 60_000
-}
-
+const durationFor = (kind: SessionKind, settings: StoredData['settings']) =>
+  (kind === 'focus'
+    ? settings.focusMinutes
+    : kind === 'shortBreak'
+      ? settings.shortBreakMinutes
+      : settings.longBreakMinutes) * 60_000
 function formatTime(ms: number) {
   const seconds = Math.ceil(ms / 1000)
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 }
-
-export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
+export function TimerPanel({ data, onDataChange }: Props) {
   const [kind, setKind] = useState<SessionKind>('focus')
   const [remaining, setRemaining] = useState(() => durationFor('focus', data.settings))
   const [status, setStatus] = useState<'idle' | 'running' | 'paused'>('idle')
   const [announcement, setAnnouncement] = useState('Focus ready')
   const [habitId, setHabitId] = useState('')
-  const sessionHabitId = useRef('')
+  const [full, setFull] = useState(false)
   const endsAt = useRef(0)
   const startedAt = useRef('')
+  const audio = useRef<AudioContext | null>(null)
   const originalTitle = useRef(document.title)
-  const focusCount = data.sessions.filter((session) => session.kind === 'focus').length
+  const focusCount = data.sessions.filter((s) => s.kind === 'focus' && s.completed).length
   const duration = durationFor(kind, data.settings)
-
+  const activeTask = (data.tasks ?? []).find((t) => t.id === data.activeTaskId && !t.completed)
+  useEffect(() => {
+    if (status === 'idle') {
+      const timeout = window.setTimeout(() => setRemaining(duration), 0)
+      return () => window.clearTimeout(timeout)
+    }
+  }, [duration, status])
+  function unlockSound() {
+    if (!data.settings.sound || typeof AudioContext === 'undefined') return
+    try {
+      audio.current ??= new AudioContext()
+      void audio.current.resume()
+    } catch {
+      /* Audio is optional. */
+    }
+  }
+  function tone() {
+    const ctx = audio.current
+    if (!ctx || !data.settings.sound) return
+    try {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.frequency.value = 660
+      gain.gain.setValueAtTime(0.08, ctx.currentTime)
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start()
+      osc.stop(ctx.currentTime + 0.35)
+    } catch {
+      /* Audio is optional. */
+    }
+  }
   function advance(completed: boolean) {
     const endedAt = new Date().toISOString()
-    const recordedKind = completed ? kind : 'focus'
-    const linkedHabit = completed && kind === 'focus' ? sessionHabitId.current : ''
+    const linkedHabit = completed && kind === 'focus' ? habitId : ''
     const session = {
       id: createId(),
-      kind: recordedKind,
+      kind,
       startedAt: startedAt.current || endedAt,
       endedAt,
       completed,
+      durationMinutes: completed
+        ? duration / 60_000
+        : Math.max(
+            0,
+            (duration -
+              (status === 'running' ? remainingMs(endsAt.current, Date.now()) : remaining)) /
+              60_000,
+          ),
       ...(linkedHabit ? { habitId: linkedHabit } : {}),
+      ...(kind === 'focus' && activeTask ? { taskTitle: activeTask.title } : {}),
     }
     const today = localDateISO(new Date())
-    onDataChange((current) => {
-      const done = current.checkIns.some(
-        (entry) => entry.habitId === linkedHabit && entry.date === today,
-      )
-      return {
-        ...current,
-        sessions: [...current.sessions, session],
-        checkIns: !linkedHabit
-          ? current.checkIns
-          : done
-            ? current.checkIns.filter(
-                (entry) => !(entry.habitId === linkedHabit && entry.date === today),
-              )
-            : [...current.checkIns, { habitId: linkedHabit, date: today }],
-      }
-    })
-    const next = kind === 'focus' ? nextBreakKind(focusCount + 1) : 'focus'
+    onDataChange((current) => ({
+      ...current,
+      sessions: [...current.sessions, session],
+      checkIns:
+        linkedHabit &&
+        !current.checkIns.some((entry) => entry.habitId === linkedHabit && entry.date === today)
+          ? [...current.checkIns, { habitId: linkedHabit, date: today }]
+          : current.checkIns,
+    }))
+    const next =
+      kind === 'focus'
+        ? nextBreakKind(focusCount + (completed ? 1 : 0), data.settings.longBreakEvery)
+        : 'focus'
+    const nextDuration = durationFor(next, data.settings)
+    const auto =
+      completed && (next === 'focus' ? data.settings.autoStartFocus : data.settings.autoStartBreaks)
     setKind(next)
-    setRemaining(durationFor(next, data.settings))
-    setStatus('idle')
+    setRemaining(nextDuration)
+    setStatus(auto ? 'running' : 'idle')
     setAnnouncement(
       completed ? `${labels[kind]} complete. ${labels[next]} ready` : `${labels[next]} ready`,
     )
-    startedAt.current = ''
-    document.title = originalTitle.current
+    startedAt.current = auto ? endedAt : ''
+    endsAt.current = auto ? Date.now() + nextDuration : 0
+    if (completed) tone()
   }
-
   useEffect(() => {
     if (status !== 'running') return
     const interval = window.setInterval(() => {
@@ -97,80 +127,120 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
     }, 250)
     return () => window.clearInterval(interval)
   })
-
   useEffect(() => {
-    if (status === 'running' && kind === 'focus') {
-      document.title = `${formatTime(remaining)} · Focus Streak`
+    document.title =
+      status === 'running' ? `${formatTime(remaining)} · Focus Streak` : originalTitle.current
+    return () => {
+      document.title = originalTitle.current
     }
-  }, [kind, remaining, status])
-
+  }, [remaining, status])
   function start() {
-    if (!startedAt.current) {
-      startedAt.current = new Date().toISOString()
-      sessionHabitId.current = habitId
-    }
-    endsAt.current = endsAtFrom(Date.now(), duration)
-    setRemaining(duration)
+    unlockSound()
+    if (!startedAt.current) startedAt.current = new Date().toISOString()
+    endsAt.current = Date.now() + remaining
     setStatus('running')
     setAnnouncement(`${labels[kind]} started`)
   }
-
   function pause() {
     setRemaining(remainingMs(endsAt.current, Date.now()))
     setStatus('paused')
     setAnnouncement(`${labels[kind]} paused`)
   }
-
   function reset() {
     setStatus('idle')
     setRemaining(duration)
     startedAt.current = ''
+    endsAt.current = 0
     setAnnouncement(`${labels[kind]} ready`)
   }
-
+  function choose(next: SessionKind) {
+    setKind(next)
+    setStatus('idle')
+    setRemaining(durationFor(next, data.settings))
+    startedAt.current = ''
+    endsAt.current = 0
+    setAnnouncement(`${labels[next]} ready`)
+  }
+  useEffect(() => {
+    function key(event: KeyboardEvent) {
+      const target = event.target as HTMLElement
+      if (
+        event.code !== 'Space' ||
+        event.repeat ||
+        /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName) ||
+        target.isContentEditable
+      )
+        return
+      event.preventDefault()
+      if (status === 'running') pause()
+      else start()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
   const progress = duration > 0 ? Math.max(0, Math.min(100, (1 - remaining / duration) * 100)) : 0
-  const cycleLength = Math.max(1, data.settings.longBreakEvery)
-  const cyclePosition = focusCount % cycleLength
-
+  const cycle = Math.max(1, data.settings.longBreakEvery)
+  const position = focusCount % cycle
   return (
-    <section
-      aria-label="Pomodoro timer"
-      className="rounded-lg border border-border bg-background p-5 sm:p-6"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">Timer</h2>
-        <span className="text-sm text-muted-foreground">{labels[kind]}</span>
+    <section aria-label="Pomodoro timer" className={`timer-card ${full ? 'timer-expanded' : ''}`}>
+      <div className="timer-top">
+        <div>
+          <span className="timer-kicker">YOUR FOCUS SPACE</span>
+          <h2>Make room for deep work.</h2>
+          <p>One session at a time. You've got this.</p>
+        </div>
+        <button className="text-button" onClick={() => setFull(!full)}>
+          {full ? 'Exit focus view' : 'Focus view'}
+        </button>
+      </div>
+      <div className="mode-switch" aria-label="Timer mode">
+        {(Object.keys(labels) as SessionKind[]).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={kind === mode}
+            onClick={() => choose(mode)}
+          >
+            {labels[mode]}
+          </button>
+        ))}
       </div>
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
-      {announcement.includes('complete.') && (
-        <p className="mt-3 text-sm text-foreground">{announcement}</p>
-      )}
-      <div className="py-8 text-center">
-        <div className="font-mono text-[64px] leading-none font-medium tracking-[-0.05em] tabular-nums sm:text-[80px] lg:text-[96px]">
-          {formatTime(remaining)}
+      <div className="timer-center">
+        <div
+          className="timer-ring"
+          style={{
+            background: `conic-gradient(var(--coral) ${progress}%, var(--timer-track) ${progress}%)`,
+          }}
+        >
+          <div className="timer-inner">
+            <span>
+              {status === 'running'
+                ? 'TIME REMAINING'
+                : status === 'paused'
+                  ? 'PAUSED'
+                  : 'READY WHEN YOU ARE'}
+            </span>
+            <strong>{formatTime(remaining)}</strong>
+            <small>
+              {activeTask
+                ? activeTask.title
+                : kind === 'focus'
+                  ? 'Choose a task or just begin'
+                  : 'Take a moment to recharge'}
+            </small>
+          </div>
         </div>
         <progress
-          className="mt-7 block h-0.5 w-full appearance-none overflow-hidden [&::-moz-progress-bar]:bg-sky [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-sky"
+          className="sr-only"
           aria-label="Timer progress"
           max={100}
           value={Math.round(progress)}
         />
-        <fieldset
-          className="mt-5 flex justify-center gap-2"
-          aria-label={`${cyclePosition} of ${cycleLength} focus blocks in this cycle`}
-        >
-          {Array.from({ length: cycleLength }, (_, index) => (
-            <span
-              key={index}
-              aria-hidden="true"
-              className={`size-2 rounded-full ${index < cyclePosition ? 'bg-sky' : 'bg-border'}`}
-            />
-          ))}
-        </fieldset>
       </div>
-      <div className="flex items-center justify-center gap-2">
+      <div className="timer-actions">
         {status === 'running' ? (
           <Button onClick={pause}>
             <Pause aria-hidden="true" />
@@ -186,29 +256,38 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
           <SkipForward aria-hidden="true" />
           Skip
         </Button>
-        <Button variant="ghost" size="icon" onClick={reset}>
+        <Button variant="outline" size="icon" aria-label="Reset timer" onClick={reset}>
           <RotateCcw aria-hidden="true" />
         </Button>
       </div>
-      <div className="mt-6 border-t border-border pt-4">
-        <label htmlFor="timer-habit" className="mb-2 block text-sm text-muted-foreground">
+      <div className="timer-footer">
+        <div>
+          <span className="muted">Cycle progress</span>
+          <div
+            className="cycle-dots"
+            aria-label={`${position} of ${cycle} focus blocks in this cycle`}
+          >
+            {Array.from({ length: cycle }, (_, i) => (
+              <span key={i} className={i < position ? 'filled' : ''} />
+            ))}{' '}
+            <small>
+              {position} / {cycle} sessions
+            </small>
+          </div>
+        </div>
+        <label>
           Tick when done
+          <select value={habitId} onChange={(e) => setHabitId(e.target.value)}>
+            <option value="">No linked habit</option>
+            {data.habits
+              .filter((h) => !h.archivedAt)
+              .map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+          </select>
         </label>
-        <select
-          id="timer-habit"
-          value={habitId}
-          onChange={(event) => setHabitId(event.target.value)}
-          className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">None</option>
-          {data.habits
-            .filter((habit) => !habit.archivedAt)
-            .map((habit) => (
-              <option key={habit.id} value={habit.id}>
-                {habit.name}
-              </option>
-            ))}
-        </select>
       </div>
     </section>
   )
