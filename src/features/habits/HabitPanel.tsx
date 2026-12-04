@@ -7,6 +7,7 @@ import {
   type SetStateAction,
 } from 'react'
 import { Button } from '@/components/ui/button'
+import { Check, Circle, Plus, Trash2 } from 'lucide-react'
 import { localDateISO } from '@/lib/date'
 import { createId } from '@/lib/storage'
 import { currentStreak } from '@/lib/streak'
@@ -119,7 +120,10 @@ export function HabitPanel({ data, onDataChange }: HabitPanelProps) {
             aria-describedby={error ? 'habit-name-error' : undefined}
             className="min-w-0 flex-1 rounded-md border border-input bg-surface px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          <Button type="submit">Add habit</Button>
+          <Button type="submit">
+            <Plus aria-hidden="true" />
+            Add habit
+          </Button>
         </div>
         {error && (
           <p id="habit-name-error" role="alert" className="mt-2 text-sm text-destructive">
@@ -189,7 +193,7 @@ function HabitRow({
           onToggle()
         }}
       >
-        {checked ? '✓' : '○'}
+        {checked ? <Check aria-hidden="true" /> : <Circle aria-hidden="true" />}
       </Button>
       <Button
         type="button"
@@ -198,7 +202,7 @@ function HabitRow({
         aria-label={`Delete ${habit.name}`}
         onClick={onDelete}
       >
-        ×
+        <Trash2 aria-hidden="true" />
       </Button>
     </li>
   )

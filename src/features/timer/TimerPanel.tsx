@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { createId } from '@/lib/storage'
 import { localDateISO } from '@/lib/date'
@@ -172,11 +172,18 @@ export function TimerPanel({ data, onDataChange }: TimerPanelProps) {
       </div>
       <div className="flex items-center justify-center gap-2">
         {status === 'running' ? (
-          <Button onClick={pause}>Pause</Button>
+          <Button onClick={pause}>
+            <Pause aria-hidden="true" />
+            Pause
+          </Button>
         ) : (
-          <Button onClick={start}>{status === 'paused' ? 'Resume' : 'Start'}</Button>
+          <Button onClick={start}>
+            <Play aria-hidden="true" />
+            {status === 'paused' ? 'Resume' : 'Start'}
+          </Button>
         )}
         <Button variant="outline" onClick={() => advance(false)}>
+          <SkipForward aria-hidden="true" />
           Skip
         </Button>
         <Button variant="ghost" size="icon" onClick={reset}>
