@@ -358,7 +358,12 @@
     "must": [],
     "avoid": []
   },
-  "decisions": [],
+  "decisions": [
+    {
+      "date": "2026-12-04",
+      "direction": "Playful lilac, rose and mint study space; plum dark mode; rounded self-hosted Nunito; custom sprout-clock SVG logo. Replaces Vercel monochrome styling by explicit user request."
+    }
+  ],
   "evidence": [
     {
       "fact": "components.installed",

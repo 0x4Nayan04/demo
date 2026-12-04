@@ -185,7 +185,7 @@ export function TimerPanel({ data, onDataChange }: Props) {
     <section aria-label="Pomodoro timer" className={`timer-card ${full ? 'timer-expanded' : ''}`}>
       <div className="timer-top">
         <div>
-          <span className="timer-kicker">YOUR FOCUS SPACE</span>
+          <span className="timer-kicker">Your little focus corner</span>
           <h2>Make room for deep work.</h2>
           <p>One session at a time. You've got this.</p>
         </div>

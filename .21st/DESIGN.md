@@ -126,3 +126,11 @@ Generated from project sources at 2026-12-04T06:15:00.370Z.
 
 - None recorded
 
+# Current brand direction (4 December 2026)
+
+User requested a cute theme replacing the Vercel look. Use lilac surfaces,
+rose accents, mint progress panels, plum text and a plum dark theme. Nunito
+is self-hosted for friendly rounded UI text. The custom sprout-clock logo
+lives in public/logo.svg and is also the favicon. Keep strong contrast,
+Lucide control icons, existing functionality and reduced-motion behavior.
+

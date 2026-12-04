@@ -290,12 +290,16 @@ export function AppShell() {
     <main className="app-shell">
       <header className="app-header">
         <div className="brand">
-          <div className="brand-mark">
-            <Clock3 size={20} />
-          </div>
+          <img
+            className="brand-mark"
+            src={`${import.meta.env.BASE_URL}logo.svg`}
+            alt=""
+            width={48}
+            height={48}
+          />
           <div>
             <h1>Focus Streak</h1>
-            <span>YOUR STUDY SPACE</span>
+            <span>A little focus, every day</span>
           </div>
         </div>
         <nav aria-label="Main navigation">
