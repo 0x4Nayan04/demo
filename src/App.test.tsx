@@ -1,10 +1,18 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { defaultData, load, save } from '@/lib/storage'
+import { localDateISO } from '@/lib/date'
 import App from './App'
 
 describe('App', () => {
+  it('returns to Today when the brand link is activated', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    await user.click(screen.getByRole('link', { name: /Focus Streak/ }))
+    expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+  })
   it('shows the app name', () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Focus Streak' })).toBeInTheDocument()
@@ -78,4 +86,74 @@ it('persists task changes and settings', async () => {
   expect(screen.getByRole('button', { name: /^Practice loopsActive$/ })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Complete Practice loops' }))
   expect(load().tasks?.[0]?.completed).toBe(true)
+})
+
+it('summarizes only completed focus time and active habit check-ins for today', () => {
+  const data = defaultData()
+  const now = new Date().toISOString()
+  const today = localDateISO(new Date())
+  data.habits = [
+    { id: 'read', name: 'Read', color: 'mint', createdAt: now },
+    { id: 'archived', name: 'Old habit', color: 'mint', createdAt: now, archivedAt: now },
+  ]
+  data.checkIns = [
+    { habitId: 'read', date: today },
+    { habitId: 'archived', date: today },
+  ]
+  data.sessions = [
+    {
+      id: 'focus',
+      kind: 'focus',
+      completed: true,
+      durationMinutes: 25,
+      startedAt: now,
+      endedAt: now,
+    },
+    {
+      id: 'break',
+      kind: 'shortBreak',
+      completed: true,
+      durationMinutes: 5,
+      startedAt: now,
+      endedAt: now,
+    },
+    {
+      id: 'skip',
+      kind: 'focus',
+      completed: false,
+      durationMinutes: 10,
+      startedAt: now,
+      endedAt: now,
+    },
+  ]
+  save(data)
+  render(<App />)
+  const summary = within(screen.getByRole('region', { name: 'Today’s progress' }))
+  expect(summary.getByRole('progressbar', { name: 'Daily focus goal' })).toHaveAttribute(
+    'value',
+    '25',
+  )
+  expect(summary.getByText('sessions')).toHaveTextContent('1 sessions')
+  expect(summary.getByText('habits')).toHaveTextContent('1 habits')
+})
+
+it('returns from empty History to the timer with keyboard focus on Start', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: 'History' }))
+  await user.click(screen.getByRole('button', { name: 'Start today’s focus' }))
+  expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toHaveFocus())
+})
+
+it('announces invalid settings and preserves the saved session duration', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: 'Settings' }))
+  const focusMinutes = screen.getByRole('spinbutton', { name: /Focus minutes/ })
+  await user.clear(focusMinutes)
+  await user.type(focusMinutes, '181')
+  await user.click(screen.getByRole('button', { name: 'Save settings' }))
+  expect(screen.getByRole('status')).toHaveTextContent('Enter whole numbers')
+  expect(load().settings.focusMinutes).toBe(25)
 })

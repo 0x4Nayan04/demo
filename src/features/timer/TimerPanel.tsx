@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
+import { ChevronDown, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { createId } from '@/lib/storage'
 import { localDateISO } from '@/lib/date'
@@ -29,6 +29,40 @@ export function TimerPanel({ data, onDataChange }: Props) {
   const [announcement, setAnnouncement] = useState('Focus ready')
   const [habitId, setHabitId] = useState('')
   const [full, setFull] = useState(false)
+  const focusToggle = useRef<HTMLButtonElement>(null)
+  const timerPanel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!full) return
+    const returnFocus = focusToggle.current
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    timerPanel.current?.querySelector<HTMLButtonElement>('.timer-actions button')?.focus()
+    function handleFocusKeys(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setFull(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const controls = Array.from(
+        timerPanel.current?.querySelectorAll<HTMLElement>('button, select, [tabindex="0"]') ?? [],
+      ).filter((element) => element.offsetParent !== null && !element.hasAttribute('disabled'))
+      const first = controls[0],
+        last = controls.at(-1)
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleFocusKeys)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleFocusKeys)
+      returnFocus?.focus()
+    }
+  }, [full])
   const endsAt = useRef(0)
   const startedAt = useRef('')
   const audio = useRef<AudioContext | null>(null)
@@ -182,88 +216,112 @@ export function TimerPanel({ data, onDataChange }: Props) {
   const cycle = Math.max(1, data.settings.longBreakEvery)
   const position = focusCount % cycle
   return (
-    <section aria-label="Pomodoro timer" className={`timer-card ${full ? 'timer-expanded' : ''}`}>
-      <div className="timer-top">
-        <div>
-          <span className="timer-kicker">Your little focus corner</span>
-          <h2>Make room for deep work.</h2>
-          <p>One session at a time. You've got this.</p>
-        </div>
-        <button className="text-button" onClick={() => setFull(!full)}>
-          {full ? 'Exit focus view' : 'Focus view'}
-        </button>
-      </div>
-      <div className="mode-switch" aria-label="Timer mode">
-        {(Object.keys(labels) as SessionKind[]).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={kind === mode}
-            onClick={() => choose(mode)}
-          >
-            {labels[mode]}
-          </button>
-        ))}
-      </div>
-      <p aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
-      <div className="timer-center">
-        <div
-          className="timer-ring"
-          style={{
-            background: `conic-gradient(var(--coral) ${progress}%, var(--timer-track) ${progress}%)`,
-          }}
-        >
-          <div className="timer-inner">
-            <span>
-              {status === 'running'
-                ? 'TIME REMAINING'
-                : status === 'paused'
-                  ? 'PAUSED'
-                  : 'READY WHEN YOU ARE'}
-            </span>
-            <strong>{formatTime(remaining)}</strong>
-            <small>
-              {activeTask
-                ? activeTask.title
-                : kind === 'focus'
-                  ? 'Choose a task or just begin'
-                  : 'Take a moment to recharge'}
-            </small>
+    <section
+      ref={timerPanel}
+      role={full ? 'dialog' : undefined}
+      aria-modal={full ? true : undefined}
+      aria-label="Pomodoro timer"
+      className={`timer-card ${kind !== 'focus' ? 'timer-break' : ''} ${full ? 'timer-expanded' : ''}`}
+    >
+      <div className="radio-screen">
+        <div className="timer-top">
+          <div className="timer-intro">
+            <h2>On Air</h2>
+            <p>{labels[kind]} session</p>
           </div>
+          {full && <span className="focus-session-label">{labels[kind]} session</span>}
+          <button
+            ref={focusToggle}
+            className="text-button focus-view-toggle"
+            onClick={() => setFull(!full)}
+          >
+            {full && <X size={16} aria-hidden="true" />}
+            {full ? 'Exit focus view' : 'Focus view'}
+          </button>
         </div>
-        <progress
-          className="sr-only"
-          aria-label="Timer progress"
-          max={100}
-          value={Math.round(progress)}
-        />
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
+        <div className="radio-mascot" aria-hidden="true" />
+        <div className="timer-center">
+          <div
+            className="timer-ring"
+            style={{
+              background: full
+                ? 'none'
+                : `conic-gradient(var(${kind === 'focus' ? '--primary' : '--warning'}) ${progress}%, var(--timer-track) ${progress}%)`,
+            }}
+          >
+            <div className="timer-inner">
+              <span>
+                {status === 'running' ? 'Running' : status === 'paused' ? 'Paused' : 'Ready'}
+              </span>
+              <strong
+                className={formatTime(remaining).length > 5 ? 'timer-long-readout' : undefined}
+              >
+                {formatTime(remaining)}
+              </strong>
+            </div>
+          </div>
+          <progress
+            className="sr-only"
+            aria-label="Timer progress"
+            max={100}
+            value={Math.round(progress)}
+          />
+        </div>
+        <p className="current-focus">
+          {activeTask && kind === 'focus'
+            ? activeTask.title
+            : kind === 'focus'
+              ? 'No active task'
+              : 'Break time'}
+        </p>
       </div>
-      <div className="timer-actions">
-        {status === 'running' ? (
-          <Button onClick={pause}>
-            <Pause aria-hidden="true" />
-            Pause
+      <div className="radio-controls">
+        <fieldset className="mode-switch" aria-label="Timer mode">
+          {(Object.keys(labels) as SessionKind[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={kind === mode}
+              onClick={() => choose(mode)}
+            >
+              {labels[mode]}
+            </button>
+          ))}
+        </fieldset>
+        <div className="timer-actions">
+          {status === 'running' ? (
+            <Button onClick={pause}>
+              <Pause aria-hidden="true" />
+              Pause
+            </Button>
+          ) : (
+            <Button onClick={start}>
+              <Play aria-hidden="true" />
+              {status === 'paused' ? 'Resume' : 'Start'}
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => advance(false)}>
+            <SkipForward aria-hidden="true" />
+            Skip
           </Button>
-        ) : (
-          <Button onClick={start}>
-            <Play aria-hidden="true" />
-            {status === 'paused' ? 'Resume' : 'Start'}
+          <Button variant="outline" size="icon" aria-label="Reset timer" onClick={reset}>
+            <RotateCcw aria-hidden="true" />
           </Button>
-        )}
-        <Button variant="outline" onClick={() => advance(false)}>
-          <SkipForward aria-hidden="true" />
-          Skip
-        </Button>
-        <Button variant="outline" size="icon" aria-label="Reset timer" onClick={reset}>
-          <RotateCcw aria-hidden="true" />
-        </Button>
+        </div>
       </div>
+      {full && (
+        <p className="focus-keyboard-hint">
+          Space to {status === 'running' ? 'pause' : 'start'} <span aria-hidden="true">·</span> Esc
+          to exit
+        </p>
+      )}
       <div className="timer-footer">
         <div>
           <span className="muted">Cycle progress</span>
-          <div
+          <fieldset
             className="cycle-dots"
             aria-label={`${position} of ${cycle} focus blocks in this cycle`}
           >
@@ -273,20 +331,23 @@ export function TimerPanel({ data, onDataChange }: Props) {
             <small>
               {position} / {cycle} sessions
             </small>
-          </div>
+          </fieldset>
         </div>
         <label>
           Tick when done
-          <select value={habitId} onChange={(e) => setHabitId(e.target.value)}>
-            <option value="">No linked habit</option>
-            {data.habits
-              .filter((h) => !h.archivedAt)
-              .map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
-                </option>
-              ))}
-          </select>
+          <span className="habit-link-control">
+            <select value={habitId} onChange={(e) => setHabitId(e.target.value)}>
+              <option value="">No linked habit</option>
+              {data.habits
+                .filter((h) => !h.archivedAt)
+                .map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                  </option>
+                ))}
+            </select>
+            <ChevronDown size={16} aria-hidden="true" />
+          </span>
         </label>
       </div>
     </section>

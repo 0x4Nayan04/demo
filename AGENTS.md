@@ -1,15 +1,47 @@
-# Agent instructions
+# AGENTS.md
 
-Follow the human's instructions and the current approved phase and publishing restrictions. Do not push, publish, or expand a phase without authorization. Preserve existing work and stay within the assigned files and one-issue scope. Do not make unrelated or unrequested fixes. Never add `.agents/`, `skills-lock.json`, or `PLAN.md` to version control.
+## Before making changes
 
-Run `npm run check` before reporting work complete. Report any failure or check you could not run honestly. Do not invent screenshots, tests, or results.
+Read `README.md` for setup and `CONTRIBUTING.md` for repository conventions, including commit and PR style. Inspect the relevant code before editing it.
 
-## Student contribution work
+Follow the requested scope. Preserve existing changes and avoid unrelated refactors. Ask when requirements conflict or a significant decision is unclear.
 
-The following AI disclosure and trailer rules apply to student contribution work only. Existing maintainer and build-phase authorizations are exempt from these student-specific requirements; follow their assigned commit and review instructions.
+## Project
 
-- Follow [CONTRIBUTING.md](CONTRIBUTING.md) and [GUIDE.md](GUIDE.md). Wait until the student is assigned an issue before implementing it. Keep one issue per PR and use `<type>/<issue>-<slug>` for the branch.
-- Use a Conventional Commit subject, `type(scope): summary`, a short body, and `Closes #N`. When AI helped write the commit, end it with truthful `AI-Assisted: yes`, `AI-Model: <model> via <tool>`, and `AI-Usage: <what AI and the student did>` trailers. A commit without AI help ends with `AI-Assisted: no`.
-- Fill the PR template's six headings exactly and in order. Link the one assigned issue with `Closes #N`; supply a real screenshot for UI changes or write `No UI change`; describe actual tests.
-- In **AI usage**, select exactly one choice. For assisted or mostly generated work, identify the actual tool and model, what AI did, and what the student did. Never invent this information. The student must read and understand every line before confirming the checkbox.
-- Help the student respond to review, but leave the student's explanation of their work in their own words.
+Focus Streak is a React, TypeScript, and Vite app. Data is stored locally in the browser.
+
+- `src/components/`: shared UI and layout.
+- `src/features/`: timer, habits, and history.
+- `src/lib/`: shared logic and storage.
+- `src/types.ts`: shared data types.
+- `src/index.css`: styles and design tokens.
+- `docs/storage.md`: persisted data format.
+
+## Commands
+
+- `npm ci`: install dependencies.
+- `npm run dev`: start the development server.
+- `npm test`: run tests.
+- `npm run check`: run lint, formatting checks, type checking, tests, and the production build.
+
+## Code conventions
+
+Use the existing components, design tokens, and Lucide icons. Match nearby code and keep changes simple. Add dependencies only when needed.
+
+Keep TypeScript types explicit where they clarify behavior. Keep shared business logic separate from presentation.
+
+Preserve existing saved data when changing storage. Handle invalid input and failure states without silently losing data.
+
+Maintain keyboard access, accessible control names, responsive layouts, light and dark themes, and reduced-motion support.
+
+## Verification
+
+Add meaningful tests for changed behavior and regression tests for bug fixes. Run `npm run check` after code changes. For documentation-only changes, check accuracy and links.
+
+For UI changes, check the affected screens at desktop and mobile sizes. Report what was tested, any failures, and checks that were not run. Do not invent results.
+
+## Git and handoff
+
+Follow the commit and PR style in `CONTRIBUTING.md`. Do not commit secrets, temporary files, or unrelated changes. Do not discard work, rewrite shared history, push, or publish without authorization.
+
+Summarize what changed, why it changed, how it was verified, and any remaining limitations.

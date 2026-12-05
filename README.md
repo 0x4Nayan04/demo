@@ -58,4 +58,4 @@ Open the local address printed by Vite. Stop the server with Ctrl+C.
 
 This repository is a place to practise the open-source workflow. Your first merged, workflow-compliant pull request is the gate before contributing to real organisations; a reviewer will ask you to explain a line or decision in it.
 
-The repository and its automation are being prepared for publishing. Start with the [contributing guide](CONTRIBUTING.md), then read the [contributor guide](GUIDE.md) and [code of conduct](CODE_OF_CONDUCT.md).
+Start with the [contributing guide](CONTRIBUTING.md), then read the [contributor guide](GUIDE.md) and [code of conduct](CODE_OF_CONDUCT.md).

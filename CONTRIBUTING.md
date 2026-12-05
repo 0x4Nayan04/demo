@@ -2,11 +2,11 @@
 
 Welcome! Focus Streak is a place to practise the open-source workflow. Your first merged, workflow-compliant pull request (PR) is the gate before you move on to contributing to real organisations. A reviewer will ask you to explain a line or decision in that PR.
 
-The repository and its automation are being prepared for publishing. The steps below describe the intended student workflow once the maintainer has set up access and enabled the checks.
+Use the fork-and-pull-request workflow below. Claim an issue before starting work.
 
 ## Get ready
 
-You need a GitHub account, Git, and Node.js 22 with npm. The repository is private: ask the maintainer to add you to the organisation and give you access. The organisation must also allow private repository forking before you can fork it.
+You need a GitHub account, Git, and Node.js 22 with npm. The repository is public, so you can fork it into your own account without organisation membership.
 
 1. Open the repository on GitHub and select **Fork**. Create a fork in your account.
 2. Clone your fork using the URL GitHub shows you, then enter the folder:
@@ -90,7 +90,7 @@ Under **AI usage**, select exactly one of None, Assisted, or Mostly generated. F
 
 ## Checks and review
 
-The intended required checks are `ci` and `pr-policy`. `ci` runs `npm run check`; if it fails, inspect the log, fix the problem locally, rerun the check, and push your changes. The policy check looks for the six filled headings, one linked issue assigned to you, and the AI disclosure and confirmation. It warns about missing `AI-Assisted` commit trailers, but that warning alone does not fail the policy check. Follow the footer rules even when there is only a warning.
+The required checks are `ci` and `pr-policy`. `ci` runs `npm run check`; if it fails, inspect the log, fix the problem locally, rerun the check, and push your changes. The policy check looks for the six filled headings, one linked issue assigned to you, and the AI disclosure and confirmation. It warns about missing `AI-Assisted` commit trailers, but that warning alone does not fail the policy check. Follow the footer rules even when there is only a warning.
 
 If the linked issue is unassigned or assigned to someone else, the policy bot closes the PR. Claim the issue and wait for assignment before reopening it; if someone else owns it, coordinate on the issue instead of taking it over. For other policy failures, read the bot's comment, update the PR description or push the needed changes, and check the result again. If a linked number does not refer to an issue, correct it in the PR description.
 

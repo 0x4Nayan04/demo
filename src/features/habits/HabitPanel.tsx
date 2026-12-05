@@ -1,5 +1,13 @@
-import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from 'react'
+import { Check, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
 import { createId } from '@/lib/storage'
 import { localDateISO } from '@/lib/date'
 import { currentStreak } from '@/lib/streak'
@@ -8,6 +16,28 @@ type Props = { data: StoredData; onDataChange: Dispatch<SetStateAction<StoredDat
 export function HabitPanel({ data, onDataChange }: Props) {
   const [name, setName] = useState('')
   const [color, setColor] = useState<HabitColor>('coral')
+  const colorPicker = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const picker = colorPicker.current
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && picker?.open) {
+        picker.open = false
+        picker.querySelector('summary')?.focus()
+      }
+    }
+    function closeOutside(event: Event) {
+      if (picker && event.target instanceof Node && !picker.contains(event.target))
+        picker.open = false
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [])
   const [error, setError] = useState('')
   const [today] = useState(() => localDateISO(new Date()))
   const habits = data.habits.filter((h) => !h.archivedAt)
@@ -40,8 +70,7 @@ export function HabitPanel({ data, onDataChange }: Props) {
     <section aria-label="Habits" className="panel habits-panel">
       <div className="section-heading">
         <div>
-          <h2>Daily habits</h2>
-          <p>Small steps add up.</p>
+          <h2>Habits</h2>
         </div>
         <span className="pill">
           {
@@ -58,8 +87,13 @@ export function HabitPanel({ data, onDataChange }: Props) {
           {habits.map((h) => {
             const dates = data.checkIns.filter((c) => c.habitId === h.id).map((c) => c.date)
             const done = dates.includes(today)
+            const streak = currentStreak(dates, today)
             return (
-              <li key={h.id}>
+              <li
+                key={h.id}
+                className="habit-row"
+                style={{ '--habit-color': `var(--${h.color})` } as CSSProperties}
+              >
                 <button
                   type="button"
                   className={`habit-check ${done ? 'checked' : ''}`}
@@ -67,16 +101,18 @@ export function HabitPanel({ data, onDataChange }: Props) {
                   aria-pressed={done}
                   onClick={() => toggle(h.id)}
                 >
-                  {done && <Check size={15} />}
+                  <span className="habit-check-mark" aria-hidden="true">
+                    {done && <Check size={15} />}
+                  </span>
                 </button>
-                <span className="habit-color" style={{ background: `var(--${h.color})` }} />
                 <div className="habit-info">
                   <strong>{h.name}</strong>
-                  <small>{currentStreak(dates, today)} day streak</small>
+                  <small>{streak}-day streak</small>
                 </div>
                 <button
                   className="icon-action"
                   aria-label={`Rename ${h.name}`}
+                  title="Rename habit"
                   onClick={() => {
                     const value = window.prompt('Rename habit', h.name)?.trim()
                     if (value && value.length <= 40)
@@ -93,6 +129,7 @@ export function HabitPanel({ data, onDataChange }: Props) {
                 <button
                   className="icon-action"
                   aria-label={`Delete ${h.name}`}
+                  title="Delete habit"
                   onClick={() => {
                     if (window.confirm(`Delete ${h.name}?`))
                       onDataChange((d) => ({
@@ -120,18 +157,42 @@ export function HabitPanel({ data, onDataChange }: Props) {
           placeholder="Add a daily habit"
           maxLength={40}
         />
-        <label className="sr-only" htmlFor="habit-color">
-          Habit color
-        </label>
-        <select
-          id="habit-color"
-          value={color}
-          onChange={(e) => setColor(e.target.value as HabitColor)}
-        >
-          {['coral', 'mint', 'violet', 'amber', 'sky', 'pink'].map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+        <details className="habit-color-picker" ref={colorPicker}>
+          <summary id="habit-color" aria-label={`Habit color: ${color}`} title="Choose habit color">
+            <span
+              className="color-swatch"
+              style={{ background: `var(--${color})` }}
+              aria-hidden="true"
+            />
+            <ChevronDown size={14} aria-hidden="true" />
+          </summary>
+          <fieldset className="habit-color-options" aria-label="Habit colors">
+            {(['coral', 'mint', 'violet', 'amber', 'sky', 'pink'] as HabitColor[]).map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                aria-label={`Use ${choice}`}
+                aria-pressed={color === choice}
+                onClick={(event) => {
+                  setColor(choice)
+                  const picker = event.currentTarget.closest('details')
+                  if (picker) {
+                    picker.open = false
+                    picker.querySelector('summary')?.focus()
+                  }
+                }}
+              >
+                <span
+                  className="color-swatch"
+                  style={{ background: `var(--${choice})` }}
+                  aria-hidden="true"
+                />
+                <span>{choice}</span>
+                {color === choice && <Check size={12} aria-hidden="true" />}
+              </button>
+            ))}
+          </fieldset>
+        </details>
         <button aria-label="Add habit" type="submit">
           <Plus size={18} />
         </button>

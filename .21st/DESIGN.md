@@ -134,3 +134,19 @@ is self-hosted for friendly rounded UI text. The custom sprout-clock logo
 lives in public/logo.svg and is also the favicon. Keep strong contrast,
 Lucide control icons, existing functionality and reduced-motion behavior.
 
+
+## Lavender garden revision
+
+User rejected the previous UI as insufficiently cute and cluttered, then chose
+"Lavender garden — lilac, cream, sage". The Today view now has a slim sage daily
+summary, a lavender timer with a cream dial, and one unified cream planner with
+tasks and habits. Rounded Nunito headings and the existing sprout-clock mascot
+carry the friendly identity. Primary actions use lilac; sage means completion.
+Dark mode translates these into grape, warm ivory, lavender and sage surfaces.
+No storage schema or timer behavior changed.
+
+Current token authority is src/index.css: light canvas #fbf8f0, text #4c405c,
+primary #765395, lavender field #eee5f6, cream dial #fffcf4, sage field #e9f0df.
+Dark canvas #27232e, text #faf1e8, primary #d6b9ee, lavender field #43364f,
+dial #352b40, sage field #354234. Small body text uses #695674 in light mode
+and #cbbdcf in dark mode.

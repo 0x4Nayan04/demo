@@ -35,6 +35,18 @@ function advance(ms: number) {
 }
 
 describe('TimerPanel', () => {
+  it('keeps a running countdown intact when exiting focus view with Escape', () => {
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    advance(10_000)
+    fireEvent.click(screen.getByRole('button', { name: 'Focus view' }))
+    expect(screen.getByRole('dialog', { name: 'Pomodoro timer' })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Focus view' })).toHaveFocus()
+    expect(screen.getByText('00:50')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
+  })
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-04T10:00:00.000Z'))

@@ -1,5 +1,5 @@
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
-import { Check, Clock3, ListTodo, Plus, Settings2, Trash2 } from 'lucide-react'
+import { Check, Plus, Settings2, Trash2 } from 'lucide-react'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { HabitPanel } from '@/features/habits/HabitPanel'
 import { TimerPanel } from '@/features/timer/TimerPanel'
@@ -32,13 +32,11 @@ function Tasks({ data, onDataChange }: Props) {
     <section className="panel tasks-panel" aria-label="Task queue">
       <div className="section-heading">
         <div>
-          <h2>Up next</h2>
-          <p>Give your focus a direction.</p>
+          <h2>Tasks</h2>
         </div>
-        <ListTodo size={20} />
       </div>
       {!(data.tasks ?? []).length && (
-        <p className="empty">Your list is clear. Add a task to get started.</p>
+        <p className="empty">Add a task, then choose it for your focus session.</p>
       )}
       <ul className="task-list">
         {(data.tasks ?? []).map((t) => (
@@ -135,7 +133,7 @@ function SettingsPanel({ data, onDataChange }: Props) {
       <div className="section-heading">
         <div>
           <h2>Settings</h2>
-          <p>Make your sessions fit the way you work.</p>
+          <p>Configure your timer and data.</p>
         </div>
         <Settings2 size={20} />
       </div>
@@ -157,7 +155,7 @@ function SettingsPanel({ data, onDataChange }: Props) {
               ['focusMinutes', 'Focus minutes', '1–180'],
               ['shortBreakMinutes', 'Short break minutes', '1–60'],
               ['longBreakMinutes', 'Long break minutes', '1–120'],
-              ['longBreakEvery', 'Long break every sessions', '1–12'],
+              ['longBreakEvery', 'Sessions before long break', '1–12'],
               ['dailyGoal', 'Daily goal in minutes', '1–1440'],
             ] as const
           ).map(([key, label, range]) => (
@@ -190,10 +188,12 @@ function SettingsPanel({ data, onDataChange }: Props) {
             </label>
           ))}
         </div>
-        <button className="primary-button" type="submit">
-          Save settings
-        </button>
-        {message && <output>{message}</output>}
+        <div className="settings-save-bar">
+          <button className="primary-button" type="submit">
+            Save settings
+          </button>
+          {message && <output>{message}</output>}
+        </div>
       </form>
       <div className="data-tools">
         <h3>Your data</h3>
@@ -235,6 +235,7 @@ function SettingsPanel({ data, onDataChange }: Props) {
           />
         </label>
         <button
+          className="danger-button"
           onClick={() => {
             if (window.confirm('Delete all Focus Streak data on this device?')) {
               const fresh = defaultData()
@@ -289,7 +290,15 @@ export function AppShell() {
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div className="brand">
+        <a
+          className="brand"
+          href={import.meta.env.BASE_URL}
+          aria-labelledby="brand-name"
+          onClick={(event) => {
+            event.preventDefault()
+            setView('today')
+          }}
+        >
           <img
             className="brand-mark"
             src={`${import.meta.env.BASE_URL}logo.svg`}
@@ -298,10 +307,9 @@ export function AppShell() {
             height={48}
           />
           <div>
-            <h1>Focus Streak</h1>
-            <span>A little focus, every day</span>
+            <h1 id="brand-name">Focus Streak</h1>
           </div>
-        </div>
+        </a>
         <nav aria-label="Main navigation">
           {(['today', 'history', 'settings'] as const).map((v) => (
             <button
@@ -322,56 +330,56 @@ export function AppShell() {
       )}
       <div className="page-intro">
         <div>
-          <p>
-            {now.toLocaleDateString(undefined, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}
-          </p>
-          <h2>
-            {view === 'today'
-              ? 'Let’s make today count.'
-              : view === 'history'
-                ? 'Your progress, in perspective.'
-                : 'Make it yours.'}
-          </h2>
+          {view === 'today' && (
+            <p>
+              {now.toLocaleDateString(undefined, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+            </p>
+          )}
+          <h2>{view === 'today' ? 'Today' : view === 'history' ? 'History' : 'Settings'}</h2>
         </div>
-        <span>Made for the work that matters ✦</span>
       </div>
       <div hidden={view !== 'today'}>
         <div className="workspace">
           <div className="workspace-main">
             <TimerPanel data={data} onDataChange={updateData} />
-            <Tasks data={data} onDataChange={updateData} />
           </div>
-          <aside className="workspace-side">
-            <section className="progress-panel">
-              <div className="section-heading">
-                <div>
-                  <h2>Today’s progress</h2>
-                  <p>Every minute counts.</p>
-                </div>
-                <span className="progress-icon">
-                  <Clock3 size={18} />
-                </span>
+          <aside className="workspace-side" aria-label="Daily planner">
+            <section className="daily-summary" aria-label="Today’s progress">
+              <div className="summary-label">
+                <span className="summary-seed" aria-hidden="true" />
+                <h2>Today</h2>
               </div>
-              <div className="progress-number">
-                {Math.round(total)} <span>min</span>
-              </div>
-              <p>of {goal} minute goal</p>
-              <progress aria-label="Daily focus goal" max={goal} value={Math.min(total, goal)} />
-              <div className="progress-stats">
+              <div className="summary-goal">
                 <div>
-                  <strong>{sessions.length}</strong>
-                  <span>sessions finished</span>
+                  <strong>
+                    {Math.round(total)} <span>/ {goal} min</span>
+                  </strong>
+                  <span>of focused time</span>
                 </div>
-                <div>
-                  <strong>{Math.min(100, Math.round((total / goal) * 100))}%</strong>
-                  <span>of daily goal</span>
-                </div>
+                <progress aria-label="Daily focus goal" max={goal} value={Math.min(total, goal)} />
               </div>
+              <p>
+                <strong>{sessions.length}</strong> sessions
+              </p>
+              <p>
+                <strong>
+                  {
+                    data.checkIns.filter(
+                      (c) =>
+                        c.date === today &&
+                        data.habits.some((h) => h.id === c.habitId && !h.archivedAt),
+                    ).length
+                  }
+                </strong>{' '}
+                habits
+              </p>
             </section>
+
+            <Tasks data={data} onDataChange={updateData} />
             <HabitPanel data={data} onDataChange={updateData} />
           </aside>
         </div>
@@ -385,11 +393,24 @@ export function AppShell() {
             </div>
           </div>
           <WeekGrid data={data} />
+          {data.sessions.length === 0 && data.checkIns.length === 0 && (
+            <button
+              className="primary-button history-start"
+              onClick={() => {
+                setView('today')
+                window.requestAnimationFrame(() =>
+                  document.querySelector<HTMLButtonElement>('.timer-actions button')?.focus(),
+                )
+              }}
+            >
+              Start today’s focus
+            </button>
+          )}
           <section className="panel log-panel">
             <div className="section-heading">
               <div>
                 <h2>Session log</h2>
-                <p>A record of the time you made for yourself.</p>
+                <p>Completed and skipped sessions.</p>
               </div>
             </div>
             {data.sessions.length === 0 ? (

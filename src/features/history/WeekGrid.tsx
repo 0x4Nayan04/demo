@@ -34,7 +34,7 @@ export function WeekGrid({ data }: WeekGridProps) {
 
   if (!hasHistory) {
     return (
-      <section aria-label="History" className="rounded-lg border border-border bg-background p-4">
+      <section aria-label="History" className="history-empty">
         <p className="text-sm text-muted-foreground">
           No history yet. Check in to a habit or complete a focus session to see it here.
         </p>
@@ -63,7 +63,9 @@ export function WeekGrid({ data }: WeekGridProps) {
               </th>
               {dates.map((date) => (
                 <th key={date} scope="col" className="px-2 py-3 text-center font-normal">
-                  <time dateTime={date}>{date.slice(5)}</time>
+                  <time className={date === today ? 'history-today' : undefined} dateTime={date}>
+                    {date.slice(5)}
+                  </time>
                 </th>
               ))}
             </tr>
@@ -78,7 +80,10 @@ export function WeekGrid({ data }: WeekGridProps) {
                   const done = checkIns.has(`${habit.id}:${date}`)
                   return (
                     <td key={date} className="px-2 py-3 text-center">
-                      <span aria-label={done ? 'Checked in' : 'Not checked in'}>
+                      <span
+                        className={done ? 'history-checked' : undefined}
+                        aria-label={done ? 'Checked in' : 'Not checked in'}
+                      >
                         {done ? '✓' : '—'}
                       </span>
                     </td>

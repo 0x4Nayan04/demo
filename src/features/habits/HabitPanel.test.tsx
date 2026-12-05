@@ -11,6 +11,19 @@ function Harness() {
 }
 
 describe('HabitPanel', () => {
+  it('applies the chosen swatch to a new habit and closes the picker', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<Harness />)
+    await user.click(screen.getByLabelText('Habit color: coral'))
+    await user.click(screen.getByRole('button', { name: 'Use mint' }))
+    expect(container.querySelector('details')).not.toHaveAttribute('open')
+    await user.type(screen.getByLabelText('Habit name'), 'Stretch')
+    await user.click(screen.getByRole('button', { name: 'Add habit' }))
+    expect(container.querySelector('.habit-row')).toHaveAttribute(
+      'style',
+      '--habit-color: var(--mint);',
+    )
+  })
   it('adds a habit and toggles its check-in', async () => {
     const user = userEvent.setup()
     render(<Harness />)
